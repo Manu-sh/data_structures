@@ -464,6 +464,32 @@ static bool vector_bit_push8(vector_bit *self, uint8_t block8) {
 }
 
 
+static bool vector_bit_push16(vector_bit *self, uint16_t block16) {
+
+    assert(!vector_bit_has_padding_bits(self));
+
+
+    if (UNLIKELY(self->bit_idx+16 >= self->bit_capacity)) { // this is like bit_idx+8 but more robustus against overflow but i will probabily change this
+
+        assert(self->bit_capacity != UINT64_MAX); // die
+
+        // TODO: questo *2 va bene per push8()
+        const uint64_t new_bit_capacity = self->bit_capacity + (16 - 8) * 2; // doubling the bit capacity
+        if (!vector_bit_growth(self, new_bit_capacity))
+            return false;
+    }
+
+    assert(self->bit_idx+16 <= self->bit_capacity);
+    assert(vector_bit_last_element_byte_idx(self) + 1 < vector_bit_byte_capacity(self));
+
+    uint8_t *byte_dst = self->v + bytes_required(self->bit_idx) - 1;
+    *((uint16_t *)byte_dst) = block16;
+
+    self->bit_idx += 16; // point to the next empty bit
+    return true;
+}
+
+
 #ifdef __cplusplus
 }
 #endif

@@ -1,4 +1,5 @@
 #include "vector_bit/vector_bit.h"
+#include <stdint.h>
 #include <stdio.h>
 
 #include <assert.h>
@@ -805,6 +806,29 @@ void test_push8() {
 }
 
 
+void test_push16() {
+
+    {
+        vector_bit *vbit = vector_bit_new();
+
+        REQUIRE(vector_bit_push16(vbit, 0xffff) == true);
+        //REQUIRE(vector_bit_byte_capacity(vbit) == 8);
+        REQUIRE(vector_bit_length(vbit) == 16);
+        REQUIRE(*((uint16_t *)vbit->v) == 0xffff);
+
+        for (int i = 0; i < (int)vector_bit_length(vbit); ++i)
+            REQUIRE(vector_bit_access(vbit, i));
+
+
+        char dst[16 + 1];
+        vector_bit_to_cstr(vbit, dst, sizeof dst);
+
+        REQUIRE(strcmp(dst, "1111111111111111") == 0);
+        vector_bit_free(vbit);
+    }
+}
+
+
 int main() {
 
     test_make_from_cstr();
@@ -820,6 +844,7 @@ int main() {
     test_swap();
     test_to_cstr();
     test_push8();
+    test_push16();
 
     vector_bit *vct = vector_bit_new();
     for (int i = 0; i < 145; ++i) {
