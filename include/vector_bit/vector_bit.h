@@ -165,6 +165,8 @@ static FORCED(inline) void vector_bit_fast_pop(vector_bit *self) {
 // TODO: vector_bit_resize(bit_stream, bitstream_bitsz + 1);  +1 if we move bit_idx manually its required that v[bit_idx] point to the next empty bit
 static bool vector_bit_resize(vector_bit *self, uint64_t bit_len) {
 
+    assert(bit_len > 0);
+
     const uint64_t byte_capacity = bytes_required(bit_len);
     uint8_t *const nv = (uint8_t *)BLK_REALLOC(self->v, byte_capacity);
     if (UNLIKELY(!nv)) return false;
@@ -178,15 +180,6 @@ static bool vector_bit_resize(vector_bit *self, uint64_t bit_len) {
 
 
 static bool vector_bit_shrink_to_fit(vector_bit *self) {
-
-    /*
-    const uint64_t new_byte_capacity = bytes_required(self->bit_idx+1);
-    uint8_t *const nv = (uint8_t *)BLK_REALLOC(self->v, new_byte_capacity);
-    if (UNLIKELY(!nv)) return false;
-    self->bit_capacity = new_byte_capacity * 8;
-    return true;
-    */
-
     return vector_bit_resize(self, self->bit_idx + 1);
 }
 
