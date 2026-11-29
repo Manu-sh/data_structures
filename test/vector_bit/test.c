@@ -782,6 +782,28 @@ void test_to_cstr() {
 
 }
 
+void test_push8() {
+
+    {
+        vector_bit *vbit = vector_bit_new();
+
+        REQUIRE(vector_bit_push8(vbit, 0xff) == true);
+        REQUIRE(vector_bit_byte_capacity(vbit) == 2);
+        REQUIRE(vector_bit_length(vbit) == 8);
+        REQUIRE(*vector_bit_back_byte(vbit) == 0xff);
+
+        for (int i = 0; i < (int)vector_bit_length(vbit); ++i)
+            REQUIRE(vector_bit_access(vbit, i));
+
+
+        char dst[8 + 1];
+        vector_bit_to_cstr(vbit, dst, sizeof dst);
+
+        REQUIRE(strcmp(dst, "11111111") == 0);
+        vector_bit_free(vbit);
+    }
+}
+
 
 int main() {
 
@@ -797,6 +819,7 @@ int main() {
     test_mov();
     test_swap();
     test_to_cstr();
+    test_push8();
 
     vector_bit *vct = vector_bit_new();
     for (int i = 0; i < 145; ++i) {
