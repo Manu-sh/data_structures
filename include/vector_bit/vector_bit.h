@@ -1,5 +1,9 @@
 #pragma once
 
+#define _DEFAULT_SOURCE
+#include <endian.h>
+
+// all bits are stored MSB first (big endian style)
 
 #include <stdio.h>
 
@@ -123,16 +127,13 @@ static bool vector_bit_push(vector_bit *self, bool value) {
     assert(self->bit_idx+1 <= self->bit_capacity);
 
     /* doubling-halving: growUp */
-    if (UNLIKELY(self->bit_idx+1 == self->bit_capacity)) { // if (UNLIKELY(self->bit_idx == self->bit_capacity-1)) {
-
+    if (UNLIKELY(self->bit_idx+1 == self->bit_capacity)) {
         assert(self->bit_capacity != UINT64_MAX); // die
-        const uint64_t new_bit_capacity = self->bit_capacity * 2; // doubling the bit capacity
-        if (!vector_bit_growth(self, new_bit_capacity))
+        if (!vector_bit_growth(self, self->bit_capacity * 2)) // doubling the bit capacity
             return false;
     }
 
     vector_bit_assign(self, self->bit_idx, value), ++self->bit_idx;
-
     return true;
 }
 
@@ -437,6 +438,7 @@ static char * vector_bit_to_cstr(const vector_bit *self, char *dst, uint64_t len
 }
 
 
+#if 1
 static bool vector_bit_push8(vector_bit *self, uint8_t block8) {
 
     assert(!vector_bit_has_padding_bits(self));
@@ -468,6 +470,8 @@ static bool vector_bit_push16(vector_bit *self, uint16_t block16) {
 
     assert(!vector_bit_has_padding_bits(self));
 
+    block16 = htobe16(block16);
+
 
     if (UNLIKELY(self->bit_idx+16 >= self->bit_capacity)) { // this is like bit_idx+8 but more robustus against overflow but i will probabily change this
 
@@ -488,7 +492,14 @@ static bool vector_bit_push16(vector_bit *self, uint16_t block16) {
     self->bit_idx += 16; // point to the next empty bit
     return true;
 }
+#endif
 
+/*
+static bool vector_bit_push_block(vector_bit *self, uintmax_t block, uint8_t bit_length) {
+
+
+}
+*/
 
 #ifdef __cplusplus
 }

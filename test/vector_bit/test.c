@@ -1,4 +1,5 @@
 #include "vector_bit/vector_bit.h"
+#include <endian.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -826,6 +827,24 @@ void test_push16() {
         REQUIRE(strcmp(dst, "1111111111111111") == 0);
         vector_bit_free(vbit);
     }
+
+
+    {
+        vector_bit *vbit = vector_bit_new();
+
+        REQUIRE(vector_bit_push16(vbit, 0xfff0) == true);
+        //REQUIRE(vector_bit_byte_capacity(vbit) == 8);
+        REQUIRE(vector_bit_length(vbit) == 16);
+        REQUIRE(*((uint16_t *)vbit->v) == htobe16(0xfff0));
+
+
+        char dst[16 + 1];
+        vector_bit_to_cstr(vbit, dst, sizeof dst);
+
+        REQUIRE(strcmp(dst, "1111111111110000") == 0);
+        vector_bit_free(vbit);
+    }
+
 }
 
 
