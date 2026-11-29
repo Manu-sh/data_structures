@@ -1,4 +1,5 @@
-#include "vector_bit/vector_bit.h"
+#include <vector_bit/vector_bit.h>
+
 #include <endian.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -815,7 +816,7 @@ void test_push16() {
         REQUIRE(vector_bit_push16(vbit, 0xffff) == true);
         //REQUIRE(vector_bit_byte_capacity(vbit) == 8);
         REQUIRE(vector_bit_length(vbit) == 16);
-        REQUIRE(*((uint16_t *)vbit->v) == 0xffff);
+        REQUIRE(*((uint16_t *)vbit->v) == htobe16(0xffff));
 
         for (int i = 0; i < (int)vector_bit_length(vbit); ++i)
             REQUIRE(vector_bit_access(vbit, i));
@@ -848,6 +849,49 @@ void test_push16() {
 }
 
 
+
+void test_push32() {
+
+    {
+        vector_bit *vbit = vector_bit_new();
+
+        REQUIRE(vector_bit_push32(vbit, 0xffffffff) == true);
+        //REQUIRE(vector_bit_byte_capacity(vbit) == 8);
+        REQUIRE(vector_bit_length(vbit) == 32);
+        REQUIRE(*((uint32_t *)vbit->v) == 0xffffffff);
+
+        for (int i = 0; i < (int)vector_bit_length(vbit); ++i)
+            REQUIRE(vector_bit_access(vbit, i));
+
+
+        char dst[32 + 1];
+        vector_bit_to_cstr(vbit, dst, sizeof dst);
+
+        REQUIRE(strcmp(dst, "11111111111111111111111111111111") == 0);
+        vector_bit_free(vbit);
+    }
+
+
+    {
+        vector_bit *vbit = vector_bit_new();
+
+        REQUIRE(vector_bit_push32(vbit, 0xfff0fff0) == true);
+        //REQUIRE(vector_bit_byte_capacity(vbit) == 8);
+        REQUIRE(vector_bit_length(vbit) == 32);
+        REQUIRE(*((uint32_t *)vbit->v) == htobe32(0xfff0fff0));
+
+
+        char dst[32 + 1];
+        vector_bit_to_cstr(vbit, dst, sizeof dst);
+
+        REQUIRE(strcmp(dst, "11111111111100001111111111110000") == 0);
+        vector_bit_free(vbit);
+    }
+
+}
+
+
+
 int main() {
 
     test_make_from_cstr();
@@ -864,6 +908,7 @@ int main() {
     test_to_cstr();
     test_push8();
     test_push16();
+    test_push32();
 
     vector_bit *vct = vector_bit_new();
     for (int i = 0; i < 145; ++i) {

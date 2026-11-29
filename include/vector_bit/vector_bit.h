@@ -494,12 +494,60 @@ static bool vector_bit_push16(vector_bit *self, uint16_t block16) {
 }
 #endif
 
-/*
-static bool vector_bit_push_block(vector_bit *self, uintmax_t block, uint8_t bit_length) {
+static bool vector_bit_push32(vector_bit *self, uint32_t block32) {
 
+    assert(!vector_bit_has_padding_bits(self));
+    block32 = htobe32(block32);
+
+
+    if (UNLIKELY(self->bit_idx+32 >= self->bit_capacity)) { // this is like bit_idx+8 but more robustus against overflow but i will probabily change this
+
+        assert(self->bit_capacity != UINT64_MAX); // die
+
+        // TODO: questo *2 va bene per push8()
+        const uint64_t new_bit_capacity = self->bit_capacity + (32 - 8) * 2; // doubling the bit capacity
+        if (!vector_bit_growth(self, new_bit_capacity))
+            return false;
+    }
+
+    assert(self->bit_idx+32 <= self->bit_capacity);
+    assert(vector_bit_last_element_byte_idx(self) + 1 < vector_bit_byte_capacity(self));
+
+    uint8_t *byte_dst = self->v + bytes_required(self->bit_idx) - 1;
+    *((uint32_t *)byte_dst) = block32;
+
+    self->bit_idx += 32; // point to the next empty bit
+    return true;
+}
+
+
+static bool vector_bit_push_block64(vector_bit *self, uint64_t block64) {
+
+    assert(!vector_bit_has_padding_bits(self));
+    block64 = htobe64(block64);
+
+
+    if (UNLIKELY(self->bit_idx+64 >= self->bit_capacity)) { // this is like bit_idx+8 but more robustus against overflow but i will probabily change this
+
+        assert(self->bit_capacity != UINT64_MAX); // die
+
+        // TODO: questo *2 va bene per push8()
+        const uint64_t new_bit_capacity = self->bit_capacity + (64 - 8) * 2; // doubling the bit capacity
+        if (!vector_bit_growth(self, new_bit_capacity))
+            return false;
+    }
+
+    assert(self->bit_idx+64 <= self->bit_capacity);
+    assert(vector_bit_last_element_byte_idx(self) + 1 < vector_bit_byte_capacity(self));
+
+    uint8_t *byte_dst = self->v + bytes_required(self->bit_idx) - 1;
+    *((uint64_t *)byte_dst) = block64;
+
+    self->bit_idx += 64; // point to the next empty bit
+    return true;
 
 }
-*/
+
 
 #ifdef __cplusplus
 }
