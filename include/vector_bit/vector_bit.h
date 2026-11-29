@@ -179,11 +179,15 @@ static bool vector_bit_resize(vector_bit *self, uint64_t bit_len) {
 
 static bool vector_bit_shrink_to_fit(vector_bit *self) {
 
+    /*
     const uint64_t new_byte_capacity = bytes_required(self->bit_idx+1);
     uint8_t *const nv = (uint8_t *)BLK_REALLOC(self->v, new_byte_capacity);
     if (UNLIKELY(!nv)) return false;
     self->bit_capacity = new_byte_capacity * 8;
     return true;
+    */
+
+    return vector_bit_resize(self, self->bit_idx + 1);
 }
 
 
