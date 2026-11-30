@@ -447,7 +447,8 @@ static bool vector_bit_push8(vector_bit *self, uint8_t block8) {
     assert(vector_bit_last_element_byte_idx(self) + 1 < vector_bit_byte_capacity(self));
     //*(vector_bit_back_byte(self) + 1) = block8;
 
-    uint8_t *byte_dst = self->v + bytes_required(self->bit_idx) - 1;
+    //uint8_t *byte_dst = self->v + bytes_required(self->bit_idx) - 1;
+    uint8_t *byte_dst = self->v + (self->bit_idx >> 3);
     *byte_dst = block8;
 
     self->bit_idx += 8; // point to the next empty bit
@@ -475,7 +476,9 @@ static bool vector_bit_push16(vector_bit *self, uint16_t block16) {
     assert(self->bit_idx+16 <= self->bit_capacity);
     assert(vector_bit_last_element_byte_idx(self) + 1 < vector_bit_byte_capacity(self));
 
-    uint8_t *byte_dst = self->v + bytes_required(self->bit_idx) - 1;
+    uint8_t *byte_dst = self->v + (self->bit_idx >> 3);
+    assert(((uintptr_t)byte_dst) % sizeof(uint16_t) == 0);
+
     *((uint16_t *)byte_dst) = block16;
 
     self->bit_idx += 16; // point to the next empty bit
@@ -502,7 +505,9 @@ static bool vector_bit_push32(vector_bit *self, uint32_t block32) {
     assert(self->bit_idx+32 <= self->bit_capacity);
     assert(vector_bit_last_element_byte_idx(self) + 1 < vector_bit_byte_capacity(self));
 
-    uint8_t *byte_dst = self->v + bytes_required(self->bit_idx) - 1;
+    uint8_t *byte_dst = self->v + (self->bit_idx >> 3);
+    assert(((uintptr_t)byte_dst) % sizeof(uint32_t) == 0);
+
     *((uint32_t *)byte_dst) = block32;
 
     self->bit_idx += 32; // point to the next empty bit
@@ -529,7 +534,9 @@ static bool vector_bit_push_block64(vector_bit *self, uint64_t block64) {
     assert(self->bit_idx+64 <= self->bit_capacity);
     assert(vector_bit_last_element_byte_idx(self) + 1 < vector_bit_byte_capacity(self));
 
-    uint8_t *byte_dst = self->v + bytes_required(self->bit_idx) - 1;
+    uint8_t *byte_dst = self->v + (self->bit_idx >> 3);
+    assert( ((uintptr_t)byte_dst) % sizeof(uint64_t) == 0);
+
     *((uint64_t *)byte_dst) = block64;
 
     self->bit_idx += 64; // point to the next empty bit
