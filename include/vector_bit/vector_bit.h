@@ -105,7 +105,7 @@ static FORCED(inline) uint64_t vector_bit_capacity(const vector_bit *self) {
     return self->bit_capacity;
 }
 
-// this function is 0 tollerant
+// this function is 0 tollerant, this mean that passing 0 is allowed and will result in self->v to be 1 byte
 static bool vector_bit_resize(vector_bit *self, uint64_t bit_len) {
 
     if (self->bit_capacity == 8 && bit_len <= 8) // keep at least 1 byte allocated
@@ -125,7 +125,7 @@ ok:
     return true;
 }
 
-// enlarge the vector capacity if needed
+// enlarge the vector capacity if needed, this function is 0 tollerant
 static bool vector_bit_growth(vector_bit *self, uint64_t bit_len) {
 
     if (self->bit_capacity >= bit_len+1)
@@ -162,18 +162,8 @@ bool vector_bit_pop(vector_bit *self) {
     const bool ret = vector_bit_access(self, --self->bit_idx);
 
     /* doubling-halving: growDown */
-    if (UNLIKELY((self->bit_capacity >> 5) > self->bit_idx)) { // if (UNLIKELY(self->bit_capacity / (4 * 8) > self->bit_idx)) {
-
-        #if 0
-        const uint64_t byte_capacity = bytes_required(self->bit_capacity / 2); // halving the bit capacity
-        uint8_t *const nv = (uint8_t *)BLK_REALLOC(self->v, byte_capacity);
-        if (UNLIKELY(!nv)) return ret; /* do nothing */
-
-        self->v = nv;
-        self->bit_capacity = byte_capacity * 8;
-        #endif
+    if (UNLIKELY((self->bit_capacity >> 5) > self->bit_idx)) // if (UNLIKELY(self->bit_capacity / (4 * 8) > self->bit_idx)) {
         return vector_bit_resize(self, self->bit_capacity / 2); // halving the bit capacity
-    }
 
     return ret;
 }
@@ -347,7 +337,7 @@ static FORCED(inline) void vector_bit_swap(vector_bit *a, vector_bit *b) {
 }
 
 
-// just like a cpp move: move src into dst.
+// just like a cpp std::move: move src into dst and leave src into a valid state
 static FORCED(inline) void vector_bit_mov(vector_bit *dst, vector_bit *src) {
 
     if (dst == src) return;
