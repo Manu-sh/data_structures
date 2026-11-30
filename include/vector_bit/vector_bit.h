@@ -33,7 +33,7 @@ extern "C" {
 typedef struct {
     uint64_t bit_capacity;  // how many bit can store, when bit_idx == bit_capacity-1 is full, this value should not be 0
     uint64_t bit_idx;       // point to the next available bit, which is zero when is empty
-    uint8_t *v;
+    uint8_t *v;             // this must be always at least 1 byte
 } vector_bit;
 
 #ifndef VECTOR_BIT_DEFAULT_BIT_CAPACITY
@@ -74,22 +74,6 @@ static void vector_bit_free(vector_bit *self) {
     free(self);
 }
 
-// enlarge the vector capacity if needed
-static bool vector_bit_growth(vector_bit *self, uint64_t bit_len) {
-
-    if (self->bit_capacity > bit_len+1)
-        return true;
-
-    const uint64_t byte_capacity = bytes_required(bit_len);
-    uint8_t *const nv = (uint8_t *)BLK_REALLOC(self->v, byte_capacity);
-    if (UNLIKELY(!nv)) return false;
-
-    self->v = nv;
-    self->bit_capacity = byte_capacity * 8;
-
-    return true;
-}
-
 
 static FORCED(inline) void vector_bit_assign(vector_bit *self, uint64_t bit_index, bool value) {
     assign_bit(self->v, bit_index, value);
@@ -120,6 +104,40 @@ static FORCED(inline) uint64_t vector_bit_length(const vector_bit *self) {
 static FORCED(inline) uint64_t vector_bit_capacity(const vector_bit *self) {
     return self->bit_capacity;
 }
+
+// this function is 0 tollerant
+static bool vector_bit_resize(vector_bit *self, uint64_t bit_len) {
+
+    if (self->bit_capacity == 8 && bit_len <= 8) // keep at least 1 byte allocated
+        goto ok;
+
+    {
+        const uint64_t byte_capacity = bytes_required(bit_len); // byte_required(0) == 1
+        uint8_t *const nv = (uint8_t *)BLK_REALLOC(self->v, byte_capacity);
+        if (UNLIKELY(!nv)) return false;
+
+        self->v = nv;
+        self->bit_capacity = byte_capacity * 8;
+    }
+
+ok:
+    self->bit_idx = self->bit_idx >= bit_len ? bit_len : self->bit_idx;
+    return true;
+}
+
+// enlarge the vector capacity if needed
+static bool vector_bit_growth(vector_bit *self, uint64_t bit_len) {
+
+    if (self->bit_capacity >= bit_len+1)
+        return true;
+
+    return vector_bit_resize(self, bit_len);
+}
+
+static bool vector_bit_shrink_to_fit(vector_bit *self) {
+    return vector_bit_resize(self, self->bit_idx);
+}
+
 
 // return true unless fail (TODO: this a bit tricky an error code would be a better opt)
 static bool vector_bit_push(vector_bit *self, bool value) {
@@ -160,27 +178,6 @@ bool vector_bit_pop(vector_bit *self) {
 
 static FORCED(inline) void vector_bit_fast_pop(vector_bit *self) {
     self->bit_idx -= !!self->bit_idx; // same of: bit_idx -= bit_idx > 0 ? 1 : 0
-}
-
-// TODO: vector_bit_resize(bit_stream, bitstream_bitsz + 1);  +1 if we move bit_idx manually its required that v[bit_idx] point to the next empty bit
-static bool vector_bit_resize(vector_bit *self, uint64_t bit_len) {
-
-    assert(bit_len > 0);
-
-    const uint64_t byte_capacity = bytes_required(bit_len);
-    uint8_t *const nv = (uint8_t *)BLK_REALLOC(self->v, byte_capacity);
-    if (UNLIKELY(!nv)) return false;
-
-    self->v = nv;
-    self->bit_capacity = byte_capacity * 8;
-    self->bit_idx = self->bit_idx >= bit_len ? bit_len : self->bit_idx;
-
-    return true;
-}
-
-
-static bool vector_bit_shrink_to_fit(vector_bit *self) {
-    return vector_bit_resize(self, self->bit_idx + 1);
 }
 
 
