@@ -164,12 +164,15 @@ bool vector_bit_pop(vector_bit *self) {
     /* doubling-halving: growDown */
     if (UNLIKELY((self->bit_capacity >> 5) > self->bit_idx)) { // if (UNLIKELY(self->bit_capacity / (4 * 8) > self->bit_idx)) {
 
+        #if 0
         const uint64_t byte_capacity = bytes_required(self->bit_capacity / 2); // halving the bit capacity
         uint8_t *const nv = (uint8_t *)BLK_REALLOC(self->v, byte_capacity);
         if (UNLIKELY(!nv)) return ret; /* do nothing */
 
         self->v = nv;
         self->bit_capacity = byte_capacity * 8;
+        #endif
+        return vector_bit_resize(self, self->bit_capacity / 2); // halving the bit capacity
     }
 
     return ret;
