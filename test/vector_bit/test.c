@@ -11,6 +11,8 @@
     #define REQUIRE(_EXP_) (assert(_EXP_));
 #endif
 
+#include "ia_testcases.h"
+
 static void test_empty() {
 
     vector_bit *vct = vector_bit_new();
@@ -909,6 +911,7 @@ int main() {
     test_push8();
     test_push16();
     test_push32();
+    test_bit_capacity_and_index_torture();
 
     vector_bit *vct = vector_bit_new();
     for (int i = 0; i < 145; ++i) {

@@ -159,11 +159,13 @@ static bool vector_bit_push(vector_bit *self, bool value) {
 /* it doesn't check if vector is empty so you MUST check it calling vector_bit_isempty() */
 bool vector_bit_pop(vector_bit *self) {
 
+    assert(self->bit_idx > 0);
+
     const bool ret = vector_bit_access(self, --self->bit_idx);
 
     /* doubling-halving: growDown */
-    if (UNLIKELY((self->bit_capacity >> 5) > self->bit_idx)) // if (UNLIKELY(self->bit_capacity / (4 * 8) > self->bit_idx)) {
-        return vector_bit_resize(self, self->bit_capacity / 2); // halving the bit capacity
+    if (UNLIKELY((self->bit_capacity >> 5) > self->bit_idx))// if (UNLIKELY(self->bit_capacity / (4 * 8) > self->bit_idx)) {
+        (void)vector_bit_resize(self, self->bit_capacity / 2); // halving the bit capacity, ignore failure
 
     return ret;
 }
